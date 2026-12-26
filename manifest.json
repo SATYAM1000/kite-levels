@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kite Levels",
-  "version": "2.2",
+  "version": "2.3",
   "description": "Marks Day (orange), 1-hour (blue) and 5-minute (purple) levels on Kite charts. Reads candles from the chart only; never touches orders; sends nothing anywhere.",
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "content_scripts": [

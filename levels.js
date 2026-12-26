@@ -51,6 +51,12 @@
     return days.filter(d => d.some(odd)).length > days.length / 2;
   }
 
+  // The one-hour Muhurat session: an hour of unbroken candles in the afternoon, or candles that start off the usual 9:15 grid
+  function muhurat(b, res) {
+    const first = minute(b[0][0]), last = minute(b[b.length - 1][0]), span = b.length * res;
+    return first >= 720 && ((first - OPEN) % res !== 0 || (res < 60 && span >= 55 && span <= 75 && last + res - first === span && last + res <= 930));
+  }
+
   // Remembered candles are useless after a split or bonus: the chart's prices are adjusted, the remembered ones are not.
   function rescaled(stored, days) {
     if (!stored.length) return false;
@@ -69,10 +75,13 @@
     if (otherMarket(bars)) return none('Not available for MCX or currency');
     bars = bars.filter(b => minute(b[0]) >= OPEN && minute(b[0]) < CLOSE);
     if (!bars.length) return none('');
-    const days = byDay(bars), keys = [...days.keys()], today = keys[keys.length - 1], price = bars[bars.length - 1][4];
+    const days = byDay(bars), today = day(bars[bars.length - 1][0]);
+    for (const [d, b] of days) if (d !== today && muhurat(b, res)) days.delete(d);
+    const keys = [...days.keys()], price = bars[bars.length - 1][4];
     if (rescaled(memory.hourly || [], days)) memory = {};
     const stored = memory.hourly || [];
-    const whole = keys.filter(d => minute(days.get(d)[0][0]) === OPEN);      // the first loaded day may be cut off
+    // The first loaded day may be cut off. Later days are complete even without a 9:15 candle: thinly traded options often start late.
+    const whole = keys.filter((d, i) => i ? d !== today || !muhurat(days.get(d), res) : minute(days.get(d)[0][0]) === OPEN);
     const fresh = 60 % res === 0 ? group(whole.flatMap(d => days.get(d)), 60) : [];
     const hourly = [...stored.filter(b => !whole.includes(day(b[0])) || !fresh.length), ...fresh].sort((a, b) => a[0] - b[0]).slice(-250);
     const L = [], add = (kind, tf, name, p, extra) => show.includes(kind) && L.push({ tf, name, price: p, ...extra });
@@ -102,7 +111,7 @@
 
     const t = days.get(today);
     if (!next && 30 % res === 0 && whole.includes(today) && minute(bars[bars.length - 1][0]) >= OPEN + 30) {
-      const b = t.filter(x => minute(x[0]) < OPEN + 30); add('30m', '5m', '30m high', hi(b), { broken: above(hi(b), OPEN + 30) }); add('30m', '5m', '30m low', lo(b), { broken: below(lo(b), OPEN + 30) });
+      const b = t.filter(x => minute(x[0]) < OPEN + 30); if (b.length) { add('30m', '5m', '30m high', hi(b), { broken: above(hi(b), OPEN + 30) }); add('30m', '5m', '30m low', lo(b), { broken: below(lo(b), OPEN + 30) }); }
     }
     if (5 % res === 0) {
       const f = group([...(days.get(keys[keys.length - 2]) || []), ...t], 5);       // the last two days

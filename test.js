@@ -87,6 +87,15 @@ assert(!zoneAt(peaks([170, 170, 170], 100), 170), 'still not one that is far bey
 // a bigger zone just out of reach must not push out a good one within reach
 assert(zoneAt(peaks([1042, 1042, 1042, 1048, 1048, 1048, 1048]), 1042));
 
+// a day that starts late still counts (thin options), unless it is the first loaded day; the Muhurat hour never counts
+const base = mk(17, flat);
+assert.equal(find(run([...base, ...mk(18, () => 110).slice(9), ...mk(21, () => 105)]), 'PDH').price, 112, 'no 9:15 candle');
+o = run([...base, ...mk(18, flat), ...mk(21, () => 105).slice(8)]); assert(find(o, 'PDH') && !find(o, '30m'), 'nothing traded in the first 30 minutes');
+for (const [from, n] of [[270, 12], [305, 14], [305, 11]]) assert.equal(find(run([...base, ...mk(18, () => 110), ...eve(20, from, n), ...mk(21, () => 105)]), 'PDH').price, 112, 'day after Muhurat');
+const hour = (d, m, p) => [T(d, m), p, p + 2, p - 2, p], hours = (d, p) => [0, 1, 2, 3, 4, 5, 6].map(i => hour(d, i * 60, p));
+assert.equal(find(run([...hours(17, 100), ...hours(18, 110), hour(20, 305, 100), hour(20, 365, 100), ...hours(21, 105).slice(0, 3)], 60), 'PDH').price, 112, 'Muhurat on the 1-hour chart');
+assert.equal(find(run([...hours(17, 100), hour(18, 300, 110), ...hours(21, 105).slice(0, 3)], 60), 'PDH').price, 112, 'one late trade on an option is a normal day');
+
 // split: remembered prices no longer match the chart
 const memo = run(full, 5, [], T(18, 391)).memory, half = b => b.map(x => [x[0], ...x.slice(1).map(p => p / 2)]);
 assert(find(run(next, 5, memo), 'LWH')); assert(!find(run(half(next), 5, memo), 'LW'), 'no shared day, half the price');

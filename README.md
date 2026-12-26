@@ -26,6 +26,10 @@ A small Chrome extension that draws key price levels on [Kite](https://kite.zero
 3. Click **Load unpacked** and choose this folder.
 4. Refresh Kite.
 
+## Do the levels predict reversals?
+
+Not on their own. We replayed about two years of 5-minute candles (NIFTY, Bank NIFTY and 12 large stocks, roughly 24,000 first touches). Price turned back at these levels about as often as at random prices nearby, and 1-hour zones with more turns did no better. Use the levels as a map for planning, not as buy or sell signals.
+
 ## Privacy
 
 It reads candles from the chart only. It never touches orders and sends nothing anywhere. Your settings and recent hourly candles are stored in your browser.
